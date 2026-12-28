@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شطرنج السلعوة | Salawa Chess</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: rgba(20, 24, 38, 0.85);
+      --gold: #f5b942;
+      --gold-dim: rgba(245, 185, 66, 0.25);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --sq-light: #e7cfa3;
+      --sq-dark: #7a5230;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1f1a10 0%, #0b0d14 45%, #07090f 100%);
+      color: var(--text);
+      padding: 12px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    .hidden { display: none !important; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .gold { color: var(--gold); }
+    .btn {
+      background: linear-gradient(135deg, #f5b942, #c78b1b);
+      color: #111;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, opacity .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid var(--gold-dim);
+    }
+    .btn-danger { background: var(--danger); color: #fff; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-dim);
+      background: rgba(0,0,0,0.4);
+      color: var(--text);
+      font-size: 15px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-game { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .grid-game { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+    }
+    .badge {
+      background: rgba(245,185,66,0.14); border: 1px solid var(--gold-dim);
+      color: var(--gold); padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
+    }
+
+    /* Board */
+    .board-wrap {
+      display: inline-grid;
+      grid-template-columns: 22px repeat(8, minmax(38px, 60px));
+      grid-template-rows: repeat(8, minmax(38px, 60px)) 22px;
+      border: 4px solid #c78b1b;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #2b1d12;
+      max-width: 100%;
+    }
+    .coord {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--gold); font-weight: 700;
+    }
+    .sq {
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(24px, 5vw, 38px);
+      cursor: pointer; position: relative; user-select: none;
+    }
+    .sq.light { background: var(--sq-light); color: #111; }
+    .sq.dark { background: var(--sq-dark); color: #111; }
+    .sq.selected { outline: 3px solid #38bdf8; outline-offset: -3px; }
+    .sq.legal::after {
+      content: ""; width: 14px; height: 14px; border-radius: 50%;
+      background: rgba(34, 197, 94, 0.7); position: absolute;
+    }
+    .sq.hint { box-shadow: inset 0 0 0 4px #f5b942; }
+    .shield-dot {
+      position: absolute; top: 2px; left: 2px; font-size: 12px;
+    }
+
+    /* Salawa */
+    .salawa-box {
+      display: flex; gap: 12px; align-items: center;
+      background: rgba(245,185,66,0.08); border: 1px solid var(--gold-dim);
+      border-radius: 14px; padding: 10px; margin-bottom: 12px;
+    }
+    .salawa-avatar { width: 78px; height: 78px; flex-shrink: 0; }
+    .salawa-text { font-size: 14px; line-height: 1.5; font-weight: 700; }
+
+    .chat-log {
+      height: 160px; overflow-y: auto; background: rgba(0,0,0,0.35);
+      border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 13px;
+    }
+    .chat-msg { margin-bottom: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.05); }
+    .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .shop-item { padding: 6px; font-size: 12px; text-align: center; }
+    .friend-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-bottom: 6px;
+    }
+    .menu-card {
+      text-align: center; padding: 20px; cursor: pointer;
+      transition: transform .15s, border-color .15s;
+    }
+    .menu-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN -->
+  <div id="screen-login" class="glass" style="max-width:460px; margin:40px auto; text-align:center;">
+    <div id="login-salawa" style="width:120px; height:120px; margin:0 auto 10px;"></div>
+    <h1 class="gold">شطرنج السلعوة</h1>
+    <p style="color:var(--muted); margin-bottom:16px;">اكتب اسمك عشان نحفظ حسابك ورصيدك محلياً على جهازك</p>
+    <input id="login-name" type="text" placeholder="اسمك إيه يا نجم؟" maxlength="20" />
+    <button class="btn" style="width:100%; margin-top:12px;" onclick="login()">ادخل اللعبة</button>
+  </div>
+
+  <!-- TOPBAR -->
+  <div id="topbar" class="topbar glass hidden">
+    <div>
+      <strong class="gold">شطرنج السلعوة</strong> • <span id="user-name-display"></span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="badge">🪙 <span id="user-coins-display">200</span> كوينز</span>
+      <span class="badge" id="conn-badge">🟢 Supabase جاهز</span>
+      <button class="btn btn-ghost" onclick="showScreen('menu')">القائمة</button>
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <div id="screen-menu" class="hidden">
+    <div class="glass" style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+      <div id="menu-salawa" style="width:82px; height:82px; flex-shrink:0;"></div>
+      <div>
+        <h2 class="gold" style="margin:0;">أهلاً بيك في عالم السلعوة</h2>
+        <p style="margin:4px 0 0; color:var(--muted); font-size:14px;">اختار مود اللعب — الكوينز بتتكسب من الأونلاين فقط!</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="glass menu-card" onclick="showScreen('online')">
+        <h2 class="gold">🌐 لعب أونلاين</h2>
+        <p style="color:var(--muted);">كود غرفة + أصدقاء + كوينز حقيقية + شات</p>
+      </div>
+      <div class="glass menu-card" onclick="startGame('local')">
+        <h2>👥 لعب محلي</h2>
+        <p style="color:var(--muted);">اتنين على نفس الجهاز (بدون كوينز)</p>
+      </div>
+      <div class="glass menu-card" onclick="startGame('ai')">
+        <h2>🤖 ضد الكمبيوتر</h2>
+        <p style="color:var(--muted);">تدريب مع السلعوة (بدون كوينز)</p>
+      </div>
+      <div class="glass menu-card" onclick="showScreen('settings')">
+        <h2>⚙️ الإعدادات</h2>
+        <p style="color:var(--muted);">تغيير الاسم، لسان السلعوة، تصفير الحساب</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONLINE LOBBY -->
+  <div id="screen-online" class="hidden grid-2">
+    <div class="glass">
+      <h2 class="gold">🚪 غرف الأونلاين</h2>
+      <p style="color:var(--muted); font-size:13px;">أنشئ غرفة أو ادخل بكود صاحبك (مزامنة Supabase Realtime)</p>
+      <button class="btn" style="width:100%; margin-bottom:10px;" onclick="createOnlineRoom()">إنشاء غرفة جديدة</button>
+      <div style="display:flex; gap:8px;">
+        <input id="join-code-input" placeholder="مثال: SAL-4821" />
+        <button class="btn btn-ghost" onclick="joinOnlineRoom()">دخول</button>
+      </div>
+      <p id="online-status" style="color:var(--gold); font-size:13px; margin-top:10px;"></p>
+    </div>
+
+    <div class="glass">
+      <h2 class="gold">👥 الأصدقاء</h2>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="friend-name-input" placeholder="اسم الصديق" />
+        <button class="btn" onclick="addFriend()">إضافة</button>
+      </div>
+      <div id="friends-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="screen-settings" class="hidden glass" style="max-width:520px; margin:0 auto;">
+    <h2 class="gold">⚙️ الإعدادات</h2>
+    <label>تغيير الاسم</label>
+    <input id="set-name" style="margin:6px 0 12px;" />
+    <label>لسان السلعوة (مستوى القسوة)</label>
+    <select id="set-roast" style="margin:6px 0 12px;">
+      <option value="spicy">ساخر وجريء (المعتاد)</option>
+      <option value="savage">شرس جداً</option>
+      <option value="mild">خفيف</option>
+    </select>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn" onclick="saveSettings()">حفظ</button>
+      <button class="btn btn-danger" onclick="resetAccount()">تصفير الحساب</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="hidden grid-game">
+    <div class="glass" style="text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <span class="badge" id="game-mode-badge"></span>
+        <span class="badge" id="turn-badge">دور الأبيض</span>
+        <span class="badge hidden" id="room-code-badge"></span>
+      </div>
+
+      <div id="bribe-bar" class="glass" style="padding:10px; margin-bottom:10px; background:rgba(245,185,66,0.08);">
+        <div style="font-size:13px; margin-bottom:6px;">
+          💼 <strong>رشوة الحكم السلعوة</strong> (ذمة واحدة! اللي يدفع أكتر يكسب التلميح، والتساوي = مفيش فلوس راجعة!)
+        </div>
+        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+          <input id="bribe-w" type="number" min="0" value="0" style="width:90px;" placeholder="أبيض" />
+          <input id="bribe-b" type="number" min="0" value="0" style="width:90px;" placeholder="أسود" />
+          <button class="btn" onclick="applyBribes()">ادفع الرشوة</button>
+          <button class="btn btn-ghost" id="hint-btn" disabled onclick="showHint()">💡 تلميح السلعوة</button>
+        </div>
+        <div id="bribe-result" style="font-size:12px; color:var(--gold); margin-top:6px;"></div>
+      </div>
+
+      <div id="board" class="board-wrap"></div>
+
+      <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="restartCurrentGame()">إعادة الجيم</button>
+        <button class="btn btn-danger" onclick="showScreen('menu')">خروج</button>
+      </div>
+    </div>
+
+    <div>
+      <!-- Salawa Referee -->
+      <div class="glass" style="margin-bottom:12px;">
+        <h3 class="gold">الحكم: السلعوة المصرية</h3>
+        <div class="salawa-box">
+          <div id="ref-avatar" class="salawa-avatar"></div>
+          <div id="ref-text" class="salawa-text">أهلاً يا نجم! وريني شطارتك ولا هتعمل لي فيها كاسباروف؟</div>
+        </div>
+      </div>
+
+      <!-- Shop -->
+      <div class="glass" style="margin-bottom:12px;">
+        <h3 class="gold">🛒 متجر الحرب</h3>
+        <div style="font-size:12px; color:var(--muted);">اختار قطعة ثم اضغط مربع فاضي في صفك الأول/الثاني</div>
+        <div class="shop-grid">
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('p', 40)">♟️ بيدق<br>40</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('n', 120)">♞ حصان<br>120</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('b', 120)">♝ فيل<br>120</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('r', 200)">♜ طابية<br>200</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('q', 400)">♛ وزير<br>400</button>
+          <button class="btn btn-ghost shop-item" onclick="buyShield(100)">🛡️ درع<br>100</button>
+        </div>
+        <div id="shop-status" style="font-size:12px; color:var(--gold); margin-top:6px;"></div>
+      </div>
+
+      <!-- Chat -->
+      <div class="glass">
+        <h3 class="gold">💬 شات الجيم</h3>
+        <div id="chat-log" class="chat-log"></div>
+        <div style="display:flex; gap:6px;">
+          <input id="chat-input" placeholder="اكتب رسالة أو تحفيل..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <button class="btn" onclick="sendChat()">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://fteieckdsggyoaqqvfa.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_I3mwN7aAATx_AWv3iu_gdg_PoYj4yr2";
+  let sb = null;
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (e) {
+    console.warn("Supabase init fallback:", e);
+  }
+
+  // Inline SVG Salawa with 4 expressions: happy, shock, bribe, angry
+  function salawaSVG(mood = "happy") {
+    const eyes = mood === "bribe"
+      ? `<rect x="28" y="38" width="20" height="12" rx="4" fill="#111"/><rect x="52" y="38" width="20" height="12" rx="4" fill="#111"/><line x1="48" y1="43" x2="52" y2="43" stroke="#f5b942" stroke-width="3"/>`
+      : mood === "shock"
+      ? `<circle cx="38" cy="43" r="8" fill="#fff"/><circle cx="38" cy="43" r="3" fill="#000"/><circle cx="62" cy="43" r="8" fill="#fff"/><circle cx="62" cy="43" r="3" fill="#000"/>`
+      : mood === "angry"
+      ? `<path d="M28 36 L46 43" stroke="#000" stroke-width="4"/><path d="M72 36 L54 43" stroke="#000" stroke-width="4"/><circle cx="39" cy="46" r="4" fill="#ef4444"/><circle cx="61" cy="46" r="4" fill="#ef4444"/>`
+      : `<circle cx="38" cy="44" r="5" fill="#111"/><circle cx="62" cy="44" r="5" fill="#111"/><circle cx="40" cy="42" r="1.5" fill="#fff"/><circle cx="64" cy="42" r="1.5" fill="#fff"/>`;
+
+    const mouth = mood === "happy"
+      ? `<path d="M35 62 Q50 76 65 62" stroke="#111" stroke-width="4" fill="#b91c1c"/>`
+      : mood === "shock"
+      ? `<ellipse cx="50" cy="67" rx="9" ry="11" fill="#111"/>`
+      : mood === "bribe"
+      ? `<path d="M38 64 Q54 70 64 59" stroke="#111" stroke-width="4" fill="none"/>`
+      : `<path d="M35 70 Q50 56 65 70" stroke="#111" stroke-width="4" fill="#991b1b"/>`;
+
+    const badge = mood === "angry"
+      ? `<rect x="74" y="64" width="16" height="22" rx="2" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>`
+      : mood === "bribe"
+      ? `<circle cx="80" cy="74" r="10" fill="#f5b942" stroke="#111" stroke-width="2"/><text x="80" y="78" font-size="10" text-anchor="middle" fill="#111" font-weight="bold">$</text>`
+      : ``;
+
+    return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+      <polygon points="18,38 28,8 46,28" fill="#c79557" stroke="#5a3818" stroke-width="3"/>
+      <polygon points="82,38 72,8 54,28" fill="#c79557" stroke="#5a3818" stroke-width="3"/>
+      <ellipse cx="50" cy="52" rx="34" ry="30" fill="#d4a363" stroke="#5a3818" stroke-width="3"/>
+      <ellipse cx="50" cy="62" rx="18" ry="14" fill="#f1d2a4"/>
+      ${eyes}
+      <ellipse cx="50" cy="56" rx="7" ry="5" fill="#111"/>
+      ${mouth}
+      ${badge}
+      <rect x="26" y="82" width="48" height="14" rx="4" fill="#111" stroke="#fff" stroke-width="2"/>
+      <line x1="38" y1="82" x2="38" y2="96" stroke="#fff" stroke-width="4"/>
+      <line x1="50" y1="82" x2="50" y2="96" stroke="#fff" stroke-width="4"/>
+      <line x1="62" y1="82" x2="62" y2="96" stroke="#fff" stroke-width="4"/>
+    </svg>`;
+  }
+
+  const QUOTES = {
+    good: [
+      "يا سلام يا فنان! دي نقلة تخلي خصمك يعيط!",
+      "برافو عليك، أخيرًا مخك اشتغل!",
+      "الواد ده بيلعب شطرنج بجد مش بيهزر!"
+    ],
+    bad: [
+      "إيه الغباء ده يا حمار؟ إنت بتلعب سيجة؟!",
+      "يا عبيط سبت القطعة ليه؟ عاوز تخلص بسرعة؟",
+      "دي أسوأ نقلة شفتها من ساعة ما بقيت حكم!"
+    ],
+    capture: [
+      "طاااار! قطعة وقعت في المعركة!",
+      "يا حلاوة! الكل بيموت والسلعوة بتضحك!",
+      "بلعته! يا عيني على اللي راح!"
+    ],
+    tieBribe: "إنتوا الاتنين رشيتوني بنفس المبلغ يا فشلة.. أنا رفضت الرشوة ومش هرجعلكم مليم! ذمتي غالية!",
+    bribeWin: (side) => `أنا حكم بذمة واحدة.. واللي دفع أكتر (${side === 'w' ? 'الأبيض' : 'الأسود'}) هو اللي له التلميح يا فقرا!`
+  };
+
+  function setSalawa(mood, text) {
+    document.getElementById("ref-avatar").innerHTML = salawaSVG(mood);
+    document.getElementById("ref-text").textContent = text;
+  }
+
+  // Local account
+  const STORAGE_KEY = "salawa_chess_user_v1";
+  let user = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+
+  function saveUser() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    document.getElementById("user-name-display").textContent = user.name;
+    document.getElementById("user-coins-display").textContent = user.coins;
+  }
+
+  function login() {
+    const name = document.getElementById("login-name").value.trim();
+    if (!name) return alert("اكتب اسمك الأول!");
+    user = { name, coins: 200, friends: ["كريم السريع", "أحمد البطل"], roast: "spicy" };
+    saveUser();
+    initApp();
+  }
+
+  function initApp() {
+    document.getElementById("screen-login").classList.add("hidden");
+    document.getElementById("topbar").classList.remove("hidden");
+    document.getElementById("menu-salawa").innerHTML = salawaSVG("happy");
+    saveUser();
+    renderFriends();
+    showScreen("menu");
+  }
+
+  function showScreen(name) {
+    ["menu", "online", "settings", "game"].forEach(s => {
+      document.getElementById("screen-" + s).classList.toggle("hidden", s !== name);
+    });
+    if (name === "settings") {
+      document.getElementById("set-name").value = user.name;
+      document.getElementById("set-roast").value = user.roast || "spicy";
+    }
+  }
+
+  function saveSettings() {
+    const n = document.getElementById("set-name").value.trim();
+    if (n) user.name = n;
+    user.roast = document.getElementById("set-roast").value;
+    saveUser();
+    alert("تم الحفظ!");
+    showScreen("menu");
+  }
+
+  function resetAccount() {
+    if (confirm("متأكد إنك عاوز تصفّر حسابك؟")) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  }
+
+  function addFriend() {
+    const name = document.getElementById("friend-name-input").value.trim();
+    if (!name) return;
+    user.friends.push(name);
+    document.getElementById("friend-name-input").value = "";
+    saveUser();
+    renderFriends();
+  }
+
+  function renderFriends() {
+    const box = document.getElementById("friends-list");
+    box.innerHTML = (user.friends || []).map(f =>
+      `<div class="friend-row"><span>${f}</span><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="createOnlineRoom()">دعوة</button></div>`
+    ).join("");
+  }
+
+  // Chess state
+  const GLYPHS = {
+    wp:"♙", wn:"♘", wb:"♗", wr:"♖", wq:"♕", wk:"♔",
+    bp:"♟", bn:"♞", bb:"♝", br:"♜", bq:"♛", bk:"♚"
+  };
+  const VALS = { p:10, n:30, b:30, r:50, q:90, k:0 };
+  let board = [];
+  let shields = {};
+  let turn = "w";
+  let selected = null;
+  let legalMoves = [];
+  let mode = "local"; // local | ai | online
+  let roomCode = null;
+  let myRole = "w";
+  let bribedSide = null;
+  let pendingBuy = null;
+  let sub = null;
+  let hintSquares = [];
+
+  function initBoard() {
+    board = [
+      ["br","bn","bb","bq","bk","bb","bn","br"],
+      ["bp","bp","bp","bp","bp","bp","bp","bp"],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      [null,null,null,null,null,null,null,null],
+      ["wp","wp","wp","wp","wp","wp","wp","wp"],
+      ["wr","wn","wb","wq","wk","wb","wn","wr"]
+    ];
+    shields = {};
+    turn = "w";
+    selected = null;
+    legalMoves = [];
+    bribedSide = null;
+    pendingBuy = null;
+    hintSquares = [];
+    document.getElementById("hint-btn").disabled = true;
+    document.getElementById("bribe-result").textContent = "";
+    document.getElementById("shop-status").textContent = "";
+  }
+
+  function startGame(m, rCode = null, role = "w") {
+    mode = m;
+    roomCode = rCode;
+    myRole = role;
+    initBoard();
+    document.getElementById("game-mode-badge").textContent =
+      m === "online" ? "أونلاين (بكوينز)" : m === "ai" ? "ضد الكمبيوتر (تدريب)" : "لعب محلي (تدريب)";
+    const rBadge = document.getElementById("room-code-badge");
+    if (rCode) { rBadge.textContent = "غرفة: " + rCode; rBadge.classList.remove("hidden"); }
+    else rBadge.classList.add("hidden");
+    setSalawa("happy", "يلا بينا! اللي يغلط هياخد على قفاه النهاردة!");
+    document.getElementById("chat-log").innerHTML = "";
+    showScreen("game");
+    renderBoard();
+  }
+
+  function restartCurrentGame() {
+    startGame(mode, roomCode, myRole);
+    if (mode === "online" && sb && roomCode) syncRoom();
+  }
+
+  function renderBoard() {
+    const el = document.getElementById("board");
+    el.innerHTML = "";
+    const files = ["a","b","c","d","e","f","g","h"];
+    for (let r = 0; r < 8; r++) {
+      const cRank = document.createElement("div");
+      cRank.className = "coord";
+      cRank.textContent = 8 - r;
+      el.appendChild(cRank);
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement("div");
+        sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+        if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
+        if (legalMoves.some(m => m.r === r && m.c === c)) sq.classList.add("legal");
+        if (hintSquares.some(m => m.r === r && m.c === c)) sq.classList.add("hint");
+        const p = board[r][c];
+        if (p) {
+          sq.textContent = GLYPHS[p];
+          if (shields[`${r},${c}`]) {
+            const d = document.createElement("span");
+            d.className = "shield-dot";
+            d.textContent = "🛡️";
+            sq.appendChild(d);
+          }
+        }
+        sq.onclick = () => onSquareClick(r, c);
+        el.appendChild(sq);
+      }
+    }
+    const empty = document.createElement("div");
+    el.appendChild(empty);
+    files.forEach(f => {
+      const cf = document.createElement("div");
+      cf.className = "coord";
+      cf.textContent = f;
+      el.appendChild(cf);
+    });
+    document.getElementById("turn-badge").textContent = turn === "w" ? "دور الأبيض" : "دور الأسود";
+  }
+
+  function getMoves(r, c) {
+    const p = board[r][c];
+    if (!p) return [];
+    const side = p[0], type = p[1];
+    const moves = [];
+    const pushIf = (nr, nc) => {
+      if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+      const t = board[nr][nc];
+      if (!t) { moves.push({ r: nr, c: nc }); return true; }
+      if (t[0] !== side) moves.push({ r: nr, c: nc });
+      return false;
+    };
+    if (type === "p") {
+      const dir = side === "w" ? -1 : 1;
+      const start = side === "w" ? 6 : 1;
+      if (board[r + dir]?.[c] === null) {
+        moves.push({ r: r + dir, c });
+        if (r === start && board[r + 2 * dir]?.[c] === null) moves.push({ r: r + 2 * dir, c });
+      }
+      for (const dc of [-1, 1]) {
+        const t = board[r + dir]?.[c + dc];
+        if (t && t[0] !== side) moves.push({ r: r + dir, c: c + dc });
+      }
+    } else if (type === "n") {
+      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => pushIf(r+dr, c+dc));
+    } else if (type === "k") {
+      for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) if (dr||dc) pushIf(r+dr, c+dc);
+    } else {
+      const dirs = [];
+      if (type === "r" || type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      if (type === "b" || type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      dirs.forEach(([dr,dc]) => {
+        let nr = r + dr, nc = c + dc;
+        while (pushIf(nr, nc)) { nr += dr; nc += dc; }
+      });
+    }
+    return moves;
+  }
+
+  function onSquareClick(r, c) {
+    if (pendingBuy) {
+      if (pendingBuy.type === "shield") {
+        if (board[r][c] && board[r][c][0] === turn) {
+          shields[`${r},${c}`] = true;
+          user.coins -= pendingBuy.cost; saveUser();
+          pendingBuy = null;
+          document.getElementById("shop-status").textContent = "تم تركيب الدرع!";
+          renderBoard();
+        }
+        return;
+      } else {
+        const allowedRows = turn === "w" ? [6,7] : [0,1];
+        if (!board[r][c] && allowedRows.includes(r)) {
+          board[r][c] = turn + pendingBuy.type;
+          user.coins -= pendingBuy.cost; saveUser();
+          pendingBuy = null;
+          document.getElementById("shop-status").textContent = "تم نزول القطعة!";
+          setSalawa("bribe", "يا حلاوة! تعزيزات جيش يا باشا!");
+          renderBoard();
+          if (mode === "online" && sb && roomCode) syncRoom();
+        }
+        return;
+      }
+    }
+
+    if (selected && legalMoves.some(m => m.r === r && m.c === c)) {
+      executeMove(selected.r, selected.c, r, c);
+      return;
+    }
+    const p = board[r][c];
+    if (p && p[0] === turn) {
+      selected = { r, c };
+      legalMoves = getMoves(r, c);
+    } else {
+      selected = null;
+      legalMoves = [];
+    }
+    renderBoard();
+  }
+
+  function executeMove(fr, fc, tr, tc) {
+    hintSquares = [];
+    const mover = board[fr][fc];
+    const target = board[tr][tc];
+    if (target && shields[`${tr},${tc}`]) {
+      delete shields[`${tr},${tc}`];
+      setSalawa("shock", "يا نهار أبيض! الدرع أنقذ القطعة من الموت!");
+    } else {
+      if (target) {
+        if (mode === "online") {
+          user.coins += (VALS[target[1]] || 10);
+          saveUser();
+        }
+        setSalawa("happy", QUOTES.capture[Math.floor(Math.random()*QUOTES.capture.length)]);
+        if (target[1] === "k") {
+          board[tr][tc] = mover; board[fr][fc] = null;
+          renderBoard();
+          const winnerSide = mover[0] === "w" ? "الأبيض" : "الأسود";
+          if (mode === "online") { user.coins += 100; saveUser(); }
+          setSalawa("bribe", `كش مات! ${winnerSide} كسب الجيم وهينقّط السلعوة!`);
+          alert(`انتهى الجيم! الفائز: ${winnerSide}`);
+          return;
+        }
+      } else {
+        const isBad = Math.random() < 0.35;
+        setSalawa(isBad ? "angry" : "happy",
+          isBad ? QUOTES.bad[Math.floor(Math.random()*QUOTES.bad.length)]
+                : QUOTES.good[Math.floor(Math.random()*QUOTES.good.length)]);
+      }
+      board[tr][tc] = mover;
+      board[fr][fc] = null;
+      if (mover[1] === "p" && (tr === 0 || tr === 7)) board[tr][tc] = mover[0] + "q";
+    }
+    turn = turn === "w" ? "b" : "w";
+    selected = null; legalMoves = [];
+    renderBoard();
+    if (mode === "online" && sb && roomCode) syncRoom();
+    if (mode === "ai" && turn === "b") setTimeout(aiMove, 450);
+  }
+
+  function aiMove() {
+    const all = [];
+    for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+      if (board[r][c]?.[0] === "b") {
+        getMoves(r,c).forEach(m => all.push({ fr:r, fc:c, tr:m.r, tc:m.c, score: board[m.r][m.c] ? VALS[board[m.r][m.c][1]] : 0 }));
+      }
+    }
+    if (!all.length) return;
+    all.sort((a,b) => b.score - a.score);
+    const pick = all[0].score > 0 ? all[0] : all[Math.floor(Math.random()*all.length)];
+    executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
+  }
+
+  // Shop
+  function buyPiece(type, cost) {
+    if (user.coins < cost) return alert("كوينزك مش كفاية يا فقير!");
+    pendingBuy = { type, cost };
+    document.getElementById("shop-status").textContent = "اضغط على مربع فاضي في صفك الأول أو الثاني لنزول القطعة!";
+  }
+  function buyShield(cost) {
+    if (user.coins < cost) return alert("كوينزك مش كفاية!");
+    pendingBuy = { type: "shield", cost };
+    document.getElementById("shop-status").textContent = "اضغط على قطعة من بتوعك لحمايتها بالدرع!";
+  }
+
+  // Bribe system (single conscience)
+  function applyBribes() {
+    const w = parseInt(document.getElementById("bribe-w").value || "0", 10);
+    const b = parseInt(document.getElementById("bribe-b").value || "0", 10);
+    if (w === 0 && b === 0) return;
+    if (w === b) {
+      bribedSide = null;
+      document.getElementById("hint-btn").disabled = true;
+      document.getElementById("bribe-result").textContent = QUOTES.tieBribe;
+      setSalawa("angry", QUOTES.tieBribe);
+    } else if (w > b) {
+      bribedSide = "w";
+      document.getElementById("hint-btn").disabled = false;
+      const msg = QUOTES.bribeWin("w");
+      document.getElementById("bribe-result").textContent = msg;
+      setSalawa("bribe", msg);
+    } else {
+      bribedSide = "b";
+      document.getElementById("hint-btn").disabled = false;
+      const msg = QUOTES.bribeWin("b");
+      document.getElementById("bribe-result").textContent = msg;
+      setSalawa("bribe", msg);
+    }
+    if (mode === "online" && sb && roomCode) {
+      sb.from("rooms").update({ white_bribe: w, black_bribe: b, updated_at: new Date().toISOString() }).eq("room_code", roomCode);
+    }
+  }
+
+  function showHint() {
+    if (!bribedSide) return;
+    const all = [];
+    for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+      if (board[r][c]?.[0] === turn) {
+        getMoves(r,c).forEach(m => all.push({ fr:r, fc:c, tr:m.r, tc:m.c, score: board[m.r][m.c] ? VALS[board[m.r][m.c][1]] : 1 }));
+      }
+    }
+    all.sort((a,b) => b.score - a.score);
+    if (all.length) {
+      hintSquares = [{ r: all[0].fr, c: all[0].fc }, { r: all[0].tr, c: all[0].tc }];
+      setSalawa("bribe", "اسمع كلامي.. حرك القطعة المنوّرة دي وادعيلي!");
+      renderBoard();
+    }
+  }
+
+  // Online Supabase
+  async function createOnlineRoom() {
+    const code = "SAL-" + Math.floor(1000 + Math.random()*9000);
+    document.getElementById("online-status").textContent = "جاري إنشاء الغرفة " + code + "...";
+    startGame("online", code, "w");
+    if (sb) {
+      await sb.from("rooms").upsert({
+        room_code: code, white_player: user.name, board_state: { board, shields }, turn: "white",
+        white_bribe: 0, black_bribe: 0, updated_at: new Date().toISOString()
+      }, { onConflict: "room_code" });
+      subscribeToRoom(code);
+    }
+  }
+
+  async function joinOnlineRoom() {
+    const code = document.getElementById("join-code-input").value.trim().toUpperCase();
+    if (!code) return alert("اكتب كود الغرفة!");
+    startGame("online", code, "b");
+    if (sb) {
+      await sb.from("rooms").update({ black_player: user.name, updated_at: new Date().toISOString() }).eq("room_code", code);
+      subscribeToRoom(code);
+    }
+  }
+
+  function subscribeToRoom(code) {
+    if (!sb) return;
+    if (sub) sb.removeChannel(sub);
+    sub = sb.channel("salawa-" + code)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `room_code=eq.${code}` }, p => {
+        const d = p.new;
+        if (d?.board_state?.board) {
+          board = d.board_state.board;
+          shields = d.board_state.shields || {};
+          turn = d.turn === "white" ? "w" : "b";
+          renderBoard();
+        }
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_code=eq.${code}` }, p => {
+        appendChat(p.new.sender, p.new.body);
+      })
+      .subscribe();
+  }
+
+  async function syncRoom() {
+    if (!sb || !roomCode) return;
+    await sb.from("rooms").update({
+      board_state: { board, shields },
+      turn: turn === "w" ? "white" : "black",
+      updated_at: new Date().toISOString()
+    }).eq("room_code", roomCode);
+  }
+
+  function appendChat(sender, body) {
+    const log = document.getElementById("chat-log");
+    const div = document.createElement("div");
+    div.className = "chat-msg";
+    div.innerHTML = `<strong class="gold">${sender}:</strong> ${body}`;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendChat() {
+    const input = document.getElementById("chat-input");
+    const body = input.value.trim();
+    if (!body) return;
+    input.value = "";
+    if (mode === "online" && sb && roomCode) {
+      await sb.from("messages").insert({ room_code: roomCode, sender: user.name, body });
+    } else {
+      appendChat(user.name, body);
+    }
+  }
+
+  // Boot
+  document.getElementById("login-salawa").innerHTML = salawaSVG("happy");
+  if (user) initApp();
+</script>
+</body>
+</html>
