@@ -10,224 +10,150 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0b0d14;
-      --card: rgba(20, 24, 38, 0.85);
+      --bg: #090b12;
+      --card: rgba(18, 22, 36, 0.92);
       --gold: #f5b942;
-      --gold-dim: rgba(245, 185, 66, 0.25);
+      --gold-dim: rgba(245, 185, 66, 0.28);
       --text: #f3f4f6;
       --muted: #9ca3af;
       --danger: #ef4444;
-      --success: #22c55e;
-      --sq-light: #e7cfa3;
-      --sq-dark: #7a5230;
+      --sq-light: #edd9b5;
+      --sq-dark: #6f4526;
     }
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top right, #1f1a10 0%, #0b0d14 45%, #07090f 100%);
-      color: var(--text);
-      padding: 12px;
+      margin: 0; min-height: 100vh;
+      background: radial-gradient(circle at 80% 0%, #2b1d0b 0%, #090b12 52%, #05070c 100%);
+      color: var(--text); padding: 12px;
     }
-    .container { max-width: 1120px; margin: 0 auto; }
+    .container { max-width: 1180px; margin: 0 auto; }
     .glass {
-      background: var(--card);
-      border: 1px solid var(--gold-dim);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(8px);
+      background: var(--card); border: 1px solid var(--gold-dim);
+      border-radius: 18px; padding: 18px; box-shadow: 0 14px 36px rgba(0,0,0,.55);
     }
     .hidden { display: none !important; }
-    h1, h2, h3 { margin: 0 0 10px; }
     .gold { color: var(--gold); }
     .btn {
-      background: linear-gradient(135deg, #f5b942, #c78b1b);
-      color: #111;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform .15s, opacity .15s;
+      background: linear-gradient(135deg, #f7c75c, #b97d12); color: #111;
+      border: none; border-radius: 12px; padding: 10px 16px; font-weight: 900; cursor: pointer;
     }
-    .btn:hover { transform: translateY(-1px); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
-    .btn-ghost {
-      background: rgba(255,255,255,0.06);
-      color: var(--text);
-      border: 1px solid var(--gold-dim);
-    }
+    .btn-ghost { background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--gold-dim); }
     .btn-danger { background: var(--danger); color: #fff; }
     input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--gold-dim);
-      background: rgba(0,0,0,0.4);
-      color: var(--text);
-      font-size: 15px;
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--gold-dim); background: rgba(0,0,0,.45); color: var(--text); font-size: 14px;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .grid-game { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
-    @media (max-width: 900px) { .grid-game { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+    .grid-game { display: grid; grid-template-columns: minmax(320px, 1fr) 365px; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .grid-game, .grid-2 { grid-template-columns: 1fr; } }
 
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
-    }
-    .badge {
-      background: rgba(245,185,66,0.14); border: 1px solid var(--gold-dim);
-      color: var(--gold); padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
-    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .badge { background: rgba(245,185,66,.14); border: 1px solid var(--gold-dim); color: var(--gold); padding: 4px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
 
-    /* Board */
+    .board-shell { display: inline-block; padding: 10px; border-radius: 16px; background: linear-gradient(145deg, #3b2412, #1b1109); border: 2px solid var(--gold); max-width: 100%; }
     .board-wrap {
-      display: inline-grid;
-      grid-template-columns: 22px repeat(8, minmax(38px, 60px));
-      grid-template-rows: repeat(8, minmax(38px, 60px)) 22px;
-      border: 4px solid #c78b1b;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #2b1d12;
-      max-width: 100%;
+      display: grid;
+      grid-template-columns: 22px repeat(8, minmax(38px, 64px));
+      grid-template-rows: repeat(8, minmax(38px, 64px)) 22px;
+      border-radius: 8px; overflow: hidden;
     }
-    .coord {
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; color: var(--gold); font-weight: 700;
-    }
-    .sq {
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(24px, 5vw, 38px);
-      cursor: pointer; position: relative; user-select: none;
-    }
-    .sq.light { background: var(--sq-light); color: #111; }
-    .sq.dark { background: var(--sq-dark); color: #111; }
+    .coord { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--gold); font-weight: 800; }
+    .sq { display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; user-select: none; }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.last { box-shadow: inset 0 0 0 3px rgba(245,185,66,.65); }
+    .sq.check { background: radial-gradient(circle, #ff3b3b 15%, rgba(239,68,68,.55) 75%) !important; }
     .sq.selected { outline: 3px solid #38bdf8; outline-offset: -3px; }
-    .sq.legal::after {
-      content: ""; width: 14px; height: 14px; border-radius: 50%;
-      background: rgba(34, 197, 94, 0.7); position: absolute;
-    }
+    .sq.legal::after { content: ""; width: 15px; height: 15px; border-radius: 50%; background: rgba(16,185,129,.78); border: 2px solid #fff; }
     .sq.hint { box-shadow: inset 0 0 0 4px #f5b942; }
-    .shield-dot {
-      position: absolute; top: 2px; left: 2px; font-size: 12px;
-    }
+    .shield-dot { position: absolute; top: 2px; left: 2px; font-size: 12px; z-index: 2; }
+    .piece-svg { width: 84%; height: 84%; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 
-    /* Salawa */
-    .salawa-box {
-      display: flex; gap: 12px; align-items: center;
-      background: rgba(245,185,66,0.08); border: 1px solid var(--gold-dim);
-      border-radius: 14px; padding: 10px; margin-bottom: 12px;
-    }
-    .salawa-avatar { width: 78px; height: 78px; flex-shrink: 0; }
-    .salawa-text { font-size: 14px; line-height: 1.5; font-weight: 700; }
+    .salawa-box { display: flex; gap: 12px; align-items: center; background: rgba(245,185,66,.08); border: 1px solid var(--gold-dim); border-radius: 14px; padding: 10px; }
+    .salawa-frame { width: 96px; height: 96px; border-radius: 12px; border: 2px solid var(--gold); overflow: hidden; background: #141826; flex-shrink: 0; }
+    .salawa-sprite { width: 100%; height: 100%; background-image: url('./salawa_reactions.jpg'); background-size: 200% 200%; background-repeat: no-repeat; transition: background-position .2s ease; }
+    .salawa-text { font-size: 13.5px; line-height: 1.55; font-weight: 700; }
 
-    .chat-log {
-      height: 160px; overflow-y: auto; background: rgba(0,0,0,0.35);
-      border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 13px;
-    }
-    .chat-msg { margin-bottom: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.05); }
+    .chat-log { height: 150px; overflow-y: auto; background: rgba(0,0,0,.38); border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 13px; }
+    .chat-msg { margin-bottom: 6px; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.05); }
     .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .shop-item { padding: 6px; font-size: 12px; text-align: center; }
-    .friend-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px; background: rgba(255,255,255,0.04); border-radius: 10px; margin-bottom: 6px;
-    }
-    .menu-card {
-      text-align: center; padding: 20px; cursor: pointer;
-      transition: transform .15s, border-color .15s;
-    }
-    .menu-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .shop-item { padding: 7px 4px; font-size: 12px; text-align: center; }
+    .menu-card { text-align: center; padding: 22px; cursor: pointer; }
   </style>
 </head>
 <body>
 <div class="container">
-
   <!-- LOGIN -->
-  <div id="screen-login" class="glass" style="max-width:460px; margin:40px auto; text-align:center;">
-    <div id="login-salawa" style="width:120px; height:120px; margin:0 auto 10px;"></div>
+  <div id="screen-login" class="glass" style="max-width:450px; margin:40px auto; text-align:center;">
+    <div class="salawa-frame" style="width:118px; height:118px; margin:0 auto 12px;">
+      <div class="salawa-sprite" data-mood="happy"></div>
+    </div>
     <h1 class="gold">شطرنج السلعوة</h1>
-    <p style="color:var(--muted); margin-bottom:16px;">اكتب اسمك عشان نحفظ حسابك ورصيدك محلياً على جهازك</p>
-    <input id="login-name" type="text" placeholder="اسمك إيه يا نجم؟" maxlength="20" />
-    <button class="btn" style="width:100%; margin-top:12px;" onclick="login()">ادخل اللعبة</button>
+    <p style="color:var(--muted);">اكتب اسمك لحفظ حسابك ورصيدك محلياً</p>
+    <input id="login-name" placeholder="اسمك إيه يا نجم؟" maxlength="20" />
+    <button class="btn" style="width:100%; margin-top:12px;" onclick="login()">دخول</button>
   </div>
 
   <!-- TOPBAR -->
   <div id="topbar" class="topbar glass hidden">
-    <div>
-      <strong class="gold">شطرنج السلعوة</strong> • <span id="user-name-display"></span>
-    </div>
+    <div><strong class="gold">شطرنج السلعوة</strong> • <span id="user-name-display"></span></div>
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <span class="badge">🪙 <span id="user-coins-display">200</span> كوينز</span>
-      <span class="badge" id="conn-badge">🟢 Supabase جاهز</span>
+      <span class="badge">🪙 <span id="user-coins-display">250</span></span>
+      <span class="badge" id="conn-badge">🟢 Supabase</span>
       <button class="btn btn-ghost" onclick="showScreen('menu')">القائمة</button>
     </div>
   </div>
 
   <!-- MENU -->
   <div id="screen-menu" class="hidden">
-    <div class="glass" style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
-      <div id="menu-salawa" style="width:82px; height:82px; flex-shrink:0;"></div>
+    <div class="glass" style="display:flex; gap:14px; align-items:center; margin-bottom:14px;">
+      <div class="salawa-frame"><div class="salawa-sprite" data-mood="happy"></div></div>
       <div>
-        <h2 class="gold" style="margin:0;">أهلاً بيك في عالم السلعوة</h2>
-        <p style="margin:4px 0 0; color:var(--muted); font-size:14px;">اختار مود اللعب — الكوينز بتتكسب من الأونلاين فقط!</p>
+        <h2 class="gold" style="margin:0;">أهلاً بيك في شطرنج السلعوة</h2>
+        <p style="margin:4px 0 0; color:var(--muted); font-size:14px;">قوانين شطرنج كاملة + رشوة بحد أدنى 50 كوينز + مزامنة حكم أونلاين</p>
       </div>
     </div>
     <div class="grid-2">
-      <div class="glass menu-card" onclick="showScreen('online')">
-        <h2 class="gold">🌐 لعب أونلاين</h2>
-        <p style="color:var(--muted);">كود غرفة + أصدقاء + كوينز حقيقية + شات</p>
-      </div>
-      <div class="glass menu-card" onclick="startGame('local')">
-        <h2>👥 لعب محلي</h2>
-        <p style="color:var(--muted);">اتنين على نفس الجهاز (بدون كوينز)</p>
-      </div>
-      <div class="glass menu-card" onclick="startGame('ai')">
-        <h2>🤖 ضد الكمبيوتر</h2>
-        <p style="color:var(--muted);">تدريب مع السلعوة (بدون كوينز)</p>
-      </div>
-      <div class="glass menu-card" onclick="showScreen('settings')">
-        <h2>⚙️ الإعدادات</h2>
-        <p style="color:var(--muted);">تغيير الاسم، لسان السلعوة، تصفير الحساب</p>
-      </div>
+      <div class="glass menu-card" onclick="showScreen('online')"><h2 class="gold">🌐 لعب أونلاين</h2><p style="color:var(--muted);">غرف بكود + كوينز حقيقية + حكم موحد</p></div>
+      <div class="glass menu-card" onclick="startGame('local')"><h2 class="gold">👥 لعب محلي</h2><p style="color:var(--muted);">لاعبان على نفس الجهاز (بدون كوينز)</p></div>
+      <div class="glass menu-card" onclick="startGame('ai')"><h2 class="gold">🤖 ضد الكمبيوتر</h2><p style="color:var(--muted);">تدريب ذكي (بدون كوينز)</p></div>
+      <div class="glass menu-card" onclick="showScreen('settings')"><h2 class="gold">⚙️ الإعدادات</h2><p style="color:var(--muted);">الاسم، قسوة السلعوة، تصفير الحساب</p></div>
     </div>
   </div>
 
-  <!-- ONLINE LOBBY -->
+  <!-- ONLINE -->
   <div id="screen-online" class="hidden grid-2">
     <div class="glass">
       <h2 class="gold">🚪 غرف الأونلاين</h2>
-      <p style="color:var(--muted); font-size:13px;">أنشئ غرفة أو ادخل بكود صاحبك (مزامنة Supabase Realtime)</p>
-      <button class="btn" style="width:100%; margin-bottom:10px;" onclick="createOnlineRoom()">إنشاء غرفة جديدة</button>
+      <button class="btn" style="width:100%; margin-bottom:10px;" onclick="createOnlineRoom()">إنشاء غرفة (أبيض)</button>
       <div style="display:flex; gap:8px;">
         <input id="join-code-input" placeholder="مثال: SAL-4821" />
-        <button class="btn btn-ghost" onclick="joinOnlineRoom()">دخول</button>
+        <button class="btn btn-ghost" onclick="joinOnlineRoom()">دخول (أسود)</button>
       </div>
       <p id="online-status" style="color:var(--gold); font-size:13px; margin-top:10px;"></p>
     </div>
-
     <div class="glass">
-      <h2 class="gold">👥 الأصدقاء</h2>
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <input id="friend-name-input" placeholder="اسم الصديق" />
-        <button class="btn" onclick="addFriend()">إضافة</button>
-      </div>
-      <div id="friends-list"></div>
+      <h2 class="gold">📜 قواعد الرشوة واللعب</h2>
+      <p style="color:var(--muted); font-size:13px; line-height:1.7;">
+        • الملك لا يُؤكل كأنه بيدق؛ الكش إجباري والكش مات ينهي المباراة.<br>
+        • الحد الأدنى للرشوة <strong>50 كوينز</strong>، وكل لاعب يدفع من رصيده هو فقط.<br>
+        • الأعلى يدفع ياخد التلميح؛ التساوي يرفض الرشوة بلا استرداد.
+      </p>
     </div>
   </div>
 
   <!-- SETTINGS -->
-  <div id="screen-settings" class="hidden glass" style="max-width:520px; margin:0 auto;">
+  <div id="screen-settings" class="hidden glass" style="max-width:500px; margin:0 auto;">
     <h2 class="gold">⚙️ الإعدادات</h2>
-    <label>تغيير الاسم</label>
-    <input id="set-name" style="margin:6px 0 12px;" />
-    <label>لسان السلعوة (مستوى القسوة)</label>
+    <label>الاسم</label><input id="set-name" style="margin:6px 0 12px;" />
+    <label>قسوة لسان السلعوة</label>
     <select id="set-roast" style="margin:6px 0 12px;">
-      <option value="spicy">ساخر وجريء (المعتاد)</option>
+      <option value="spicy">ساخر وجريء</option>
       <option value="savage">شرس جداً</option>
       <option value="mild">خفيف</option>
     </select>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div style="display:flex; gap:8px;">
       <button class="btn" onclick="saveSettings()">حفظ</button>
       <button class="btn btn-danger" onclick="resetAccount()">تصفير الحساب</button>
     </div>
@@ -236,26 +162,26 @@
   <!-- GAME -->
   <div id="screen-game" class="hidden grid-game">
     <div class="glass" style="text-align:center;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <span class="badge" id="game-mode-badge"></span>
-        <span class="badge" id="turn-badge">دور الأبيض</span>
+        <span class="badge" id="role-badge"></span>
+        <span class="badge" id="turn-badge"></span>
         <span class="badge hidden" id="room-code-badge"></span>
       </div>
 
-      <div id="bribe-bar" class="glass" style="padding:10px; margin-bottom:10px; background:rgba(245,185,66,0.08);">
-        <div style="font-size:13px; margin-bottom:6px;">
-          💼 <strong>رشوة الحكم السلعوة</strong> (ذمة واحدة! اللي يدفع أكتر يكسب التلميح، والتساوي = مفيش فلوس راجعة!)
+      <div class="glass" style="padding:10px; margin-bottom:10px; background:rgba(245,185,66,.08);">
+        <div style="font-size:12.5px; margin-bottom:6px;">
+          💼 <strong>رشوة السلعوة</strong> (حد أدنى 50 • ذمة واحدة • <span id="bribe-totals">أبيض: 0 | أسود: 0</span>)
         </div>
         <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
-          <input id="bribe-w" type="number" min="0" value="0" style="width:90px;" placeholder="أبيض" />
-          <input id="bribe-b" type="number" min="0" value="0" style="width:90px;" placeholder="أسود" />
-          <button class="btn" onclick="applyBribes()">ادفع الرشوة</button>
-          <button class="btn btn-ghost" id="hint-btn" disabled onclick="showHint()">💡 تلميح السلعوة</button>
+          <input id="bribe-amount" type="number" min="50" step="10" value="50" style="width:110px;" />
+          <button class="btn" onclick="payBribe()">ادفع رشوَتك</button>
+          <button class="btn btn-ghost" id="hint-btn" disabled onclick="showHint()">💡 تلميح</button>
         </div>
         <div id="bribe-result" style="font-size:12px; color:var(--gold); margin-top:6px;"></div>
       </div>
 
-      <div id="board" class="board-wrap"></div>
+      <div class="board-shell"><div id="board" class="board-wrap"></div></div>
 
       <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-ghost" onclick="restartCurrentGame()">إعادة الجيم</button>
@@ -264,36 +190,33 @@
     </div>
 
     <div>
-      <!-- Salawa Referee -->
       <div class="glass" style="margin-bottom:12px;">
         <h3 class="gold">الحكم: السلعوة المصرية</h3>
         <div class="salawa-box">
-          <div id="ref-avatar" class="salawa-avatar"></div>
-          <div id="ref-text" class="salawa-text">أهلاً يا نجم! وريني شطارتك ولا هتعمل لي فيها كاسباروف؟</div>
+          <div class="salawa-frame"><div id="ref-sprite" class="salawa-sprite" data-mood="happy"></div></div>
+          <div id="ref-text" class="salawa-text">أهلاً يا نجم! وريني لعب شطرنج مش سيجة.</div>
         </div>
       </div>
 
-      <!-- Shop -->
       <div class="glass" style="margin-bottom:12px;">
         <h3 class="gold">🛒 متجر الحرب</h3>
-        <div style="font-size:12px; color:var(--muted);">اختار قطعة ثم اضغط مربع فاضي في صفك الأول/الثاني</div>
+        <div style="font-size:11.5px; color:var(--muted);">تعزيز خارج الكش فقط في صفك الأول/الثاني</div>
         <div class="shop-grid">
-          <button class="btn btn-ghost shop-item" onclick="buyPiece('p', 40)">♟️ بيدق<br>40</button>
-          <button class="btn btn-ghost shop-item" onclick="buyPiece('n', 120)">♞ حصان<br>120</button>
-          <button class="btn btn-ghost shop-item" onclick="buyPiece('b', 120)">♝ فيل<br>120</button>
-          <button class="btn btn-ghost shop-item" onclick="buyPiece('r', 200)">♜ طابية<br>200</button>
-          <button class="btn btn-ghost shop-item" onclick="buyPiece('q', 400)">♛ وزير<br>400</button>
-          <button class="btn btn-ghost shop-item" onclick="buyShield(100)">🛡️ درع<br>100</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('p',60)">♟️ بيدق<br>60</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('n',160)">♞ حصان<br>160</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('b',160)">♝ فيل<br>160</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('r',250)">♜ طابية<br>250</button>
+          <button class="btn btn-ghost shop-item" onclick="buyPiece('q',450)">♛ وزير<br>450</button>
+          <button class="btn btn-ghost shop-item" onclick="buyShield(120)">🛡️ درع<br>120</button>
         </div>
         <div id="shop-status" style="font-size:12px; color:var(--gold); margin-top:6px;"></div>
       </div>
 
-      <!-- Chat -->
       <div class="glass">
         <h3 class="gold">💬 شات الجيم</h3>
         <div id="chat-log" class="chat-log"></div>
         <div style="display:flex; gap:6px;">
-          <input id="chat-input" placeholder="اكتب رسالة أو تحفيل..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <input id="chat-input" placeholder="اكتب رسالة..." onkeydown="if(event.key==='Enter') sendChat()" />
           <button class="btn" onclick="sendChat()">إرسال</button>
         </div>
       </div>
@@ -305,79 +228,56 @@
   const SUPABASE_URL = "https://fteieckdsggyoaqqvfa.supabase.co";
   const SUPABASE_KEY = "sb_publishable_I3mwN7aAATx_AWv3iu_gdg_PoYj4yr2";
   let sb = null;
-  try {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  } catch (e) {
-    console.warn("Supabase init fallback:", e);
-  }
+  try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch {}
 
-  // Inline SVG Salawa with 4 expressions: happy, shock, bribe, angry
-  function salawaSVG(mood = "happy") {
-    const eyes = mood === "bribe"
-      ? `<rect x="28" y="38" width="20" height="12" rx="4" fill="#111"/><rect x="52" y="38" width="20" height="12" rx="4" fill="#111"/><line x1="48" y1="43" x2="52" y2="43" stroke="#f5b942" stroke-width="3"/>`
-      : mood === "shock"
-      ? `<circle cx="38" cy="43" r="8" fill="#fff"/><circle cx="38" cy="43" r="3" fill="#000"/><circle cx="62" cy="43" r="8" fill="#fff"/><circle cx="62" cy="43" r="3" fill="#000"/>`
-      : mood === "angry"
-      ? `<path d="M28 36 L46 43" stroke="#000" stroke-width="4"/><path d="M72 36 L54 43" stroke="#000" stroke-width="4"/><circle cx="39" cy="46" r="4" fill="#ef4444"/><circle cx="61" cy="46" r="4" fill="#ef4444"/>`
-      : `<circle cx="38" cy="44" r="5" fill="#111"/><circle cx="62" cy="44" r="5" fill="#111"/><circle cx="40" cy="42" r="1.5" fill="#fff"/><circle cx="64" cy="42" r="1.5" fill="#fff"/>`;
-
-    const mouth = mood === "happy"
-      ? `<path d="M35 62 Q50 76 65 62" stroke="#111" stroke-width="4" fill="#b91c1c"/>`
-      : mood === "shock"
-      ? `<ellipse cx="50" cy="67" rx="9" ry="11" fill="#111"/>`
-      : mood === "bribe"
-      ? `<path d="M38 64 Q54 70 64 59" stroke="#111" stroke-width="4" fill="none"/>`
-      : `<path d="M35 70 Q50 56 65 70" stroke="#111" stroke-width="4" fill="#991b1b"/>`;
-
-    const badge = mood === "angry"
-      ? `<rect x="74" y="64" width="16" height="22" rx="2" fill="#ef4444" stroke="#fff" stroke-width="1.5"/>`
-      : mood === "bribe"
-      ? `<circle cx="80" cy="74" r="10" fill="#f5b942" stroke="#111" stroke-width="2"/><text x="80" y="78" font-size="10" text-anchor="middle" fill="#111" font-weight="bold">$</text>`
-      : ``;
-
-    return `<svg viewBox="0 0 100 100" width="100%" height="100%">
-      <polygon points="18,38 28,8 46,28" fill="#c79557" stroke="#5a3818" stroke-width="3"/>
-      <polygon points="82,38 72,8 54,28" fill="#c79557" stroke="#5a3818" stroke-width="3"/>
-      <ellipse cx="50" cy="52" rx="34" ry="30" fill="#d4a363" stroke="#5a3818" stroke-width="3"/>
-      <ellipse cx="50" cy="62" rx="18" ry="14" fill="#f1d2a4"/>
-      ${eyes}
-      <ellipse cx="50" cy="56" rx="7" ry="5" fill="#111"/>
-      ${mouth}
-      ${badge}
-      <rect x="26" y="82" width="48" height="14" rx="4" fill="#111" stroke="#fff" stroke-width="2"/>
-      <line x1="38" y1="82" x2="38" y2="96" stroke="#fff" stroke-width="4"/>
-      <line x1="50" y1="82" x2="50" y2="96" stroke="#fff" stroke-width="4"/>
-      <line x1="62" y1="82" x2="62" y2="96" stroke="#fff" stroke-width="4"/>
-    </svg>`;
-  }
-
-  const QUOTES = {
-    good: [
-      "يا سلام يا فنان! دي نقلة تخلي خصمك يعيط!",
-      "برافو عليك، أخيرًا مخك اشتغل!",
-      "الواد ده بيلعب شطرنج بجد مش بيهزر!"
-    ],
-    bad: [
-      "إيه الغباء ده يا حمار؟ إنت بتلعب سيجة؟!",
-      "يا عبيط سبت القطعة ليه؟ عاوز تخلص بسرعة؟",
-      "دي أسوأ نقلة شفتها من ساعة ما بقيت حكم!"
-    ],
-    capture: [
-      "طاااار! قطعة وقعت في المعركة!",
-      "يا حلاوة! الكل بيموت والسلعوة بتضحك!",
-      "بلعته! يا عيني على اللي راح!"
-    ],
-    tieBribe: "إنتوا الاتنين رشيتوني بنفس المبلغ يا فشلة.. أنا رفضت الرشوة ومش هرجعلكم مليم! ذمتي غالية!",
-    bribeWin: (side) => `أنا حكم بذمة واحدة.. واللي دفع أكتر (${side === 'w' ? 'الأبيض' : 'الأسود'}) هو اللي له التلميح يا فقرا!`
+  const MIN_BRIBE = 50;
+  const SPRITE_POS = { happy: "0% 0%", shock: "100% 0%", bribe: "0% 100%", angry: "100% 100%" };
+  const BANK = {
+    open: ["افتتاحية هادية.. نشوف مين هيتهور الأول.", "بدأت المعركة، والسلعوة قاعدة بتحسبها.", "بداية نظيفة.. متستعجلش وتلبس كش."],
+    good: ["نقلة موزونة وبتضغط على الرقعة.", "برافو، حافظت على الانتشار من غير طمع.", "كده اللعب بقى له طعم يا نجم.", "تحكم كويس في المركز."],
+    bad: ["سبت عمود مفتوح وبتطلب مشاكل!", "النقلة دي فيها ريحة استعجال.", "مفيش حماية كفاية والخصم شايفها.", "راجع حساباتك قبل ما تسيب القطعة."],
+    capture: ["قطعة خرجت من الحسابات!", "تبادل حامي والرقعة بتولع.", "خصمك خسر قطعة تقيلة.", "أكل نظيف من غير تردد."],
+    check: ["كش ملك! دافع أو اهرب بسرعة!", "الملك تحت الضغط، فين المخرج؟", "إنذار شديد للملك!"],
+    mate: ["كش مات! الجيم اتقفل رسمياً.", "نهاية شطرنجية محترمة، مبروك للفائز."],
+    tieBribe: "الاتنين دفعوا نفس الرشوة.. ذمتي واحدة ومش هرجع مليم لحد!",
+    bribeWin: (s) => `الرشوة حسمت: ${s === "w" ? "الأبيض" : "الأسود"} كسب التلميح!`
   };
 
-  function setSalawa(mood, text) {
-    document.getElementById("ref-avatar").innerHTML = salawaSVG(mood);
+  function pieceSVG(code) {
+    if (!code) return "";
+    const side = code[0], t = code[1];
+    const fill = side === "w" ? "#fff7e6" : "#1b1d24";
+    const stroke = side === "w" ? "#2b1d0e" : "#f5b942";
+    const shapes = {
+      p: `<circle cx="32" cy="21" r="8"/><path d="M20 50c2-9 7-15 12-15s10 6 12 15H20zm-4 4h32v4H16z"/>`,
+      r: `<path d="M18 16h6v5h5v-5h6v5h5v-5h6v10l-4 4v18H22V30l-4-4V16zm-2 38h32v4H16z"/>`,
+      n: `<path d="M22 50c1-13 6-22 15-28l-4-6 11-2 5 11-6 6 5 19H22zm-6 4h32v4H16z"/>`,
+      b: `<path d="M32 13l6 8c4 6 4 14-2 21l4 8H24l4-8c-6-7-6-15-2-21l6-8zm-16 41h32v4H16z"/>`,
+      q: `<path d="M15 24l8 12 9-19 9 19 8-12-4 26H19l-4-26zm1 30h32v4H16z"/><circle cx="15" cy="21" r="3"/><circle cx="32" cy="14" r="3"/><circle cx="49" cy="21" r="3"/>`,
+      k: `<path d="M30 12h4v6h6v4h-6v6c8 2 12 9 10 22H20c-2-13 2-20 10-22v-6h-6v-4h6v-6zm-14 42h32v4H16z"/>`
+    };
+    return `<svg class="piece-svg" viewBox="0 0 64 64"><g fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round">${shapes[t]}</g></svg>`;
+  }
+
+  function applySalawaVisual(mood, text) {
+    document.querySelectorAll("#ref-sprite").forEach(el => {
+      el.dataset.mood = mood;
+      el.style.backgroundPosition = SPRITE_POS[mood] || "0% 0%";
+    });
     document.getElementById("ref-text").textContent = text;
   }
 
-  // Local account
-  const STORAGE_KEY = "salawa_chess_user_v1";
+  function setSalawa(mood, text, sync = true) {
+    applySalawaVisual(mood, text);
+    if (sync && mode === "online" && sb && roomCode) {
+      sb.from("rooms").update({
+        board_state: { board, shields, lastMove, castled, enPassant, whiteBribe, blackBribe, bribeWinner, salawaMood: mood, salawaText: text },
+        updated_at: new Date().toISOString()
+      }).eq("room_code", roomCode);
+    }
+  }
+
+  const STORAGE_KEY = "salawa_chess_v2";
   let user = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
 
   function saveUser() {
@@ -388,25 +288,20 @@
 
   function login() {
     const name = document.getElementById("login-name").value.trim();
-    if (!name) return alert("اكتب اسمك الأول!");
-    user = { name, coins: 200, friends: ["كريم السريع", "أحمد البطل"], roast: "spicy" };
-    saveUser();
-    initApp();
+    if (!name) return alert("اكتب اسمك الأول");
+    user = { name, coins: 250, roast: "spicy" };
+    saveUser(); initApp();
   }
 
   function initApp() {
     document.getElementById("screen-login").classList.add("hidden");
     document.getElementById("topbar").classList.remove("hidden");
-    document.getElementById("menu-salawa").innerHTML = salawaSVG("happy");
-    saveUser();
-    renderFriends();
-    showScreen("menu");
+    document.querySelectorAll(".salawa-sprite").forEach(el => el.style.backgroundPosition = SPRITE_POS[el.dataset.mood || "happy"]);
+    saveUser(); showScreen("menu");
   }
 
   function showScreen(name) {
-    ["menu", "online", "settings", "game"].forEach(s => {
-      document.getElementById("screen-" + s).classList.toggle("hidden", s !== name);
-    });
+    ["menu", "online", "settings", "game"].forEach(s => document.getElementById("screen-" + s).classList.toggle("hidden", s !== name));
     if (name === "settings") {
       document.getElementById("set-name").value = user.name;
       document.getElementById("set-roast").value = user.roast || "spicy";
@@ -417,52 +312,18 @@
     const n = document.getElementById("set-name").value.trim();
     if (n) user.name = n;
     user.roast = document.getElementById("set-roast").value;
-    saveUser();
-    alert("تم الحفظ!");
-    showScreen("menu");
+    saveUser(); showScreen("menu");
   }
 
   function resetAccount() {
-    if (confirm("متأكد إنك عاوز تصفّر حسابك؟")) {
-      localStorage.removeItem(STORAGE_KEY);
-      location.reload();
-    }
+    if (!confirm("تصفير الحساب؟")) return;
+    localStorage.removeItem(STORAGE_KEY); location.reload();
   }
 
-  function addFriend() {
-    const name = document.getElementById("friend-name-input").value.trim();
-    if (!name) return;
-    user.friends.push(name);
-    document.getElementById("friend-name-input").value = "";
-    saveUser();
-    renderFriends();
-  }
-
-  function renderFriends() {
-    const box = document.getElementById("friends-list");
-    box.innerHTML = (user.friends || []).map(f =>
-      `<div class="friend-row"><span>${f}</span><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="createOnlineRoom()">دعوة</button></div>`
-    ).join("");
-  }
-
-  // Chess state
-  const GLYPHS = {
-    wp:"♙", wn:"♘", wb:"♗", wr:"♖", wq:"♕", wk:"♔",
-    bp:"♟", bn:"♞", bb:"♝", br:"♜", bq:"♛", bk:"♚"
-  };
-  const VALS = { p:10, n:30, b:30, r:50, q:90, k:0 };
-  let board = [];
-  let shields = {};
-  let turn = "w";
-  let selected = null;
-  let legalMoves = [];
-  let mode = "local"; // local | ai | online
-  let roomCode = null;
-  let myRole = "w";
-  let bribedSide = null;
-  let pendingBuy = null;
-  let sub = null;
-  let hintSquares = [];
+  const VALS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  let board = [], shields = {}, turn = "w", selected = null, legalMoves = [], mode = "local", roomCode = null, myRole = "w";
+  let lastMove = null, castled = {}, enPassant = null, pendingBuy = null, hintSquares = [], sub = null, gameOver = false;
+  let whiteBribe = 0, blackBribe = 0, bribeWinner = null, salawaMood = "happy", salawaText = BANK.open[0];
 
   function initBoard() {
     board = [
@@ -475,343 +336,374 @@
       ["wp","wp","wp","wp","wp","wp","wp","wp"],
       ["wr","wn","wb","wq","wk","wb","wn","wr"]
     ];
-    shields = {};
-    turn = "w";
-    selected = null;
-    legalMoves = [];
-    bribedSide = null;
-    pendingBuy = null;
-    hintSquares = [];
+    shields = {}; turn = "w"; selected = null; legalMoves = []; lastMove = null; enPassant = null;
+    castled = { wK: false, wR0: false, wR7: false, bK: false, bR0: false, bR7: false };
+    pendingBuy = null; hintSquares = []; gameOver = false;
+    whiteBribe = 0; blackBribe = 0; bribeWinner = null;
+    salawaMood = "happy"; salawaText = BANK.open[Math.floor(Math.random() * BANK.open.length)];
     document.getElementById("hint-btn").disabled = true;
     document.getElementById("bribe-result").textContent = "";
     document.getElementById("shop-status").textContent = "";
+    updateBribeTotals();
   }
 
-  function startGame(m, rCode = null, role = "w") {
-    mode = m;
-    roomCode = rCode;
-    myRole = role;
+  function startGame(m, code = null, role = "w") {
+    mode = m; roomCode = code; myRole = role;
     initBoard();
-    document.getElementById("game-mode-badge").textContent =
-      m === "online" ? "أونلاين (بكوينز)" : m === "ai" ? "ضد الكمبيوتر (تدريب)" : "لعب محلي (تدريب)";
-    const rBadge = document.getElementById("room-code-badge");
-    if (rCode) { rBadge.textContent = "غرفة: " + rCode; rBadge.classList.remove("hidden"); }
-    else rBadge.classList.add("hidden");
-    setSalawa("happy", "يلا بينا! اللي يغلط هياخد على قفاه النهاردة!");
+    document.getElementById("game-mode-badge").textContent = m === "online" ? "أونلاين" : m === "ai" ? "ضد الكمبيوتر" : "محلي";
+    document.getElementById("role-badge").textContent = m === "online" ? (role === "w" ? "أنت الأبيض" : "أنت الأسود") : "دور حر";
+    const rb = document.getElementById("room-code-badge");
+    if (code) { rb.textContent = "غرفة: " + code; rb.classList.remove("hidden"); } else rb.classList.add("hidden");
     document.getElementById("chat-log").innerHTML = "";
-    showScreen("game");
-    renderBoard();
+    applySalawaVisual(salawaMood, salawaText);
+    showScreen("game"); renderBoard();
   }
 
-  function restartCurrentGame() {
-    startGame(mode, roomCode, myRole);
-    if (mode === "online" && sb && roomCode) syncRoom();
+  function restartCurrentGame() { startGame(mode, roomCode, myRole); if (mode === "online") syncRoom(); }
+
+  function findKing(b, side) {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === side + "k") return { r, c };
+    return null;
+  }
+
+  function isSquareAttacked(b, tr, tc, bySide) {
+    const pDir = bySide === "w" ? -1 : 1;
+    for (const dc of [-1, 1]) {
+      const pr = tr - pDir, pc = tc - dc;
+      if (b[pr]?.[pc] === bySide + "p") return true;
+    }
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      if (b[tr+dr]?.[tc+dc] === bySide + "n") return true;
+    }
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if ((dr || dc) && b[tr+dr]?.[tc+dc] === bySide + "k") return true;
+    }
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      let nr = tr + dr, nc = tc + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const piece = b[nr][nc];
+        if (piece) { if (piece[0] === bySide && (piece[1] === "r" || piece[1] === "q")) return true; break; }
+        nr += dr; nc += dc;
+      }
+    }
+    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+      let nr = tr + dr, nc = tc + dc;
+      while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+        const piece = b[nr][nc];
+        if (piece) { if (piece[0] === bySide && (piece[1] === "b" || piece[1] === "q")) return true; break; }
+        nr += dr; nc += dc;
+      }
+    }
+    return false;
+  }
+
+  function pseudoMoves(b, r, c, ep) {
+    const p = b[r][c]; if (!p) return [];
+    const side = p[0], t = p[1], opp = side === "w" ? "b" : "w", moves = [];
+    const add = (nr, nc, extra = {}) => {
+      if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+      const target = b[nr][nc];
+      if (!target) { moves.push({ r: nr, c: nc, ...extra }); return true; }
+      if (target[0] === opp) moves.push({ r: nr, c: nc, ...extra });
+      return false;
+    };
+    if (t === "p") {
+      const dir = side === "w" ? -1 : 1, start = side === "w" ? 6 : 1;
+      if (!b[r+dir]?.[c]) {
+        moves.push({ r: r+dir, c, promo: r+dir === 0 || r+dir === 7 });
+        if (r === start && !b[r+2*dir]?.[c]) moves.push({ r: r+2*dir, c, epTarget: { r: r+dir, c } });
+      }
+      for (const dc of [-1, 1]) {
+        const nr = r+dir, nc = c+dc;
+        if (b[nr]?.[nc]?.[0] === opp) moves.push({ r: nr, c: nc, promo: nr === 0 || nr === 7 });
+        if (ep && ep.r === nr && ep.c === nc) moves.push({ r: nr, c: nc, epCapture: { r, c: nc } });
+      }
+    } else if (t === "n") {
+      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => add(r+dr, c+dc));
+    } else if (t === "k") {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r+dr, c+dc);
+      const row = side === "w" ? 7 : 0;
+      if (r === row && c === 4 && !castled[side+"K"] && !isSquareAttacked(b, row, 4, opp)) {
+        if (!castled[side+"R7"] && !b[row][5] && !b[row][6] && !isSquareAttacked(b, row, 5, opp) && !isSquareAttacked(b, row, 6, opp))
+          moves.push({ r: row, c: 6, castle: "K" });
+        if (!castled[side+"R0"] && !b[row][1] && !b[row][2] && !b[row][3] && !isSquareAttacked(b, row, 3, opp) && !isSquareAttacked(b, row, 2, opp))
+          moves.push({ r: row, c: 2, castle: "Q" });
+      }
+    } else {
+      const dirs = [];
+      if (t === "r" || t === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      if (t === "b" || t === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      dirs.forEach(([dr,dc]) => { let nr = r+dr, nc = c+dc; while (add(nr, nc)) { nr += dr; nc += dc; } });
+    }
+    return moves;
+  }
+
+  function legalMovesFor(r, c) {
+    const p = board[r][c]; if (!p) return [];
+    const side = p[0], opp = side === "w" ? "b" : "w";
+    return pseudoMoves(board, r, c, enPassant).filter(m => {
+      const copy = board.map(row => row.slice());
+      copy[m.r][m.c] = p; copy[r][c] = null;
+      if (m.epCapture) copy[m.epCapture.r][m.epCapture.c] = null;
+      if (m.castle === "K") { copy[r][5] = side + "r"; copy[r][7] = null; }
+      if (m.castle === "Q") { copy[r][3] = side + "r"; copy[r][0] = null; }
+      const king = findKing(copy, side);
+      return king && !isSquareAttacked(copy, king.r, king.c, opp);
+    });
+  }
+
+  function hasAnyLegalMove(side) {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c]?.[0] === side && legalMovesFor(r, c).length) return true;
+    return false;
   }
 
   function renderBoard() {
-    const el = document.getElementById("board");
-    el.innerHTML = "";
-    const files = ["a","b","c","d","e","f","g","h"];
+    const el = document.getElementById("board"); el.innerHTML = "";
+    const opp = turn === "w" ? "b" : "w";
+    const kingPos = findKing(board, turn);
+    const inCheck = kingPos && isSquareAttacked(board, kingPos.r, kingPos.c, opp);
     for (let r = 0; r < 8; r++) {
-      const cRank = document.createElement("div");
-      cRank.className = "coord";
-      cRank.textContent = 8 - r;
-      el.appendChild(cRank);
+      const rank = document.createElement("div"); rank.className = "coord"; rank.textContent = 8 - r; el.appendChild(rank);
       for (let c = 0; c < 8; c++) {
         const sq = document.createElement("div");
         sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+        if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) sq.classList.add("last");
+        if (inCheck && kingPos.r === r && kingPos.c === c) sq.classList.add("check");
         if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
         if (legalMoves.some(m => m.r === r && m.c === c)) sq.classList.add("legal");
         if (hintSquares.some(m => m.r === r && m.c === c)) sq.classList.add("hint");
         const p = board[r][c];
         if (p) {
-          sq.textContent = GLYPHS[p];
-          if (shields[`${r},${c}`]) {
-            const d = document.createElement("span");
-            d.className = "shield-dot";
-            d.textContent = "🛡️";
-            sq.appendChild(d);
-          }
+          sq.innerHTML = pieceSVG(p);
+          if (shields[`${r},${c}`]) { const s = document.createElement("span"); s.className = "shield-dot"; s.textContent = "🛡️"; sq.appendChild(s); }
         }
         sq.onclick = () => onSquareClick(r, c);
         el.appendChild(sq);
       }
     }
-    const empty = document.createElement("div");
-    el.appendChild(empty);
-    files.forEach(f => {
-      const cf = document.createElement("div");
-      cf.className = "coord";
-      cf.textContent = f;
-      el.appendChild(cf);
-    });
+    el.appendChild(document.createElement("div"));
+    ["a","b","c","d","e","f","g","h"].forEach(f => { const cf = document.createElement("div"); cf.className = "coord"; cf.textContent = f; el.appendChild(cf); });
     document.getElementById("turn-badge").textContent = turn === "w" ? "دور الأبيض" : "دور الأسود";
   }
 
-  function getMoves(r, c) {
-    const p = board[r][c];
-    if (!p) return [];
-    const side = p[0], type = p[1];
-    const moves = [];
-    const pushIf = (nr, nc) => {
-      if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
-      const t = board[nr][nc];
-      if (!t) { moves.push({ r: nr, c: nc }); return true; }
-      if (t[0] !== side) moves.push({ r: nr, c: nc });
-      return false;
-    };
-    if (type === "p") {
-      const dir = side === "w" ? -1 : 1;
-      const start = side === "w" ? 6 : 1;
-      if (board[r + dir]?.[c] === null) {
-        moves.push({ r: r + dir, c });
-        if (r === start && board[r + 2 * dir]?.[c] === null) moves.push({ r: r + 2 * dir, c });
-      }
-      for (const dc of [-1, 1]) {
-        const t = board[r + dir]?.[c + dc];
-        if (t && t[0] !== side) moves.push({ r: r + dir, c: c + dc });
-      }
-    } else if (type === "n") {
-      [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc]) => pushIf(r+dr, c+dc));
-    } else if (type === "k") {
-      for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) if (dr||dc) pushIf(r+dr, c+dc);
-    } else {
-      const dirs = [];
-      if (type === "r" || type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-      if (type === "b" || type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-      dirs.forEach(([dr,dc]) => {
-        let nr = r + dr, nc = c + dc;
-        while (pushIf(nr, nc)) { nr += dr; nc += dc; }
-      });
-    }
-    return moves;
-  }
-
   function onSquareClick(r, c) {
+    if (gameOver) return;
+    if (mode === "online" && turn !== myRole) return;
     if (pendingBuy) {
+      const opp = turn === "w" ? "b" : "w";
+      const kingPos = findKing(board, turn);
+      if (isSquareAttacked(board, kingPos.r, kingPos.c, opp)) { document.getElementById("shop-status").textContent = "لا يمكن الشراء أثناء الكش!"; return; }
       if (pendingBuy.type === "shield") {
-        if (board[r][c] && board[r][c][0] === turn) {
-          shields[`${r},${c}`] = true;
-          user.coins -= pendingBuy.cost; saveUser();
-          pendingBuy = null;
-          document.getElementById("shop-status").textContent = "تم تركيب الدرع!";
-          renderBoard();
-        }
-        return;
-      } else {
-        const allowedRows = turn === "w" ? [6,7] : [0,1];
-        if (!board[r][c] && allowedRows.includes(r)) {
-          board[r][c] = turn + pendingBuy.type;
-          user.coins -= pendingBuy.cost; saveUser();
-          pendingBuy = null;
-          document.getElementById("shop-status").textContent = "تم نزول القطعة!";
-          setSalawa("bribe", "يا حلاوة! تعزيزات جيش يا باشا!");
-          renderBoard();
-          if (mode === "online" && sb && roomCode) syncRoom();
+        if (board[r][c]?.[0] === turn && !shields[`${r},${c}`]) {
+          shields[`${r},${c}`] = true; user.coins -= pendingBuy.cost; saveUser(); pendingBuy = null;
+          document.getElementById("shop-status").textContent = "تم تركيب الدرع."; renderBoard(); syncRoom();
         }
         return;
       }
-    }
-
-    if (selected && legalMoves.some(m => m.r === r && m.c === c)) {
-      executeMove(selected.r, selected.c, r, c);
+      const rows = turn === "w" ? [6, 7] : [0, 1];
+      if (!board[r][c] && rows.includes(r)) {
+        board[r][c] = turn + pendingBuy.type; user.coins -= pendingBuy.cost; saveUser(); pendingBuy = null;
+        document.getElementById("shop-status").textContent = "نزلت التعزيزات."; renderBoard(); syncRoom();
+      }
       return;
     }
+
+    const chosen = selected && legalMoves.find(m => m.r === r && m.c === c);
+    if (chosen) { executeMove(selected.r, selected.c, chosen); return; }
     const p = board[r][c];
-    if (p && p[0] === turn) {
-      selected = { r, c };
-      legalMoves = getMoves(r, c);
-    } else {
-      selected = null;
-      legalMoves = [];
-    }
+    if (p && p[0] === turn) { selected = { r, c }; legalMoves = legalMovesFor(r, c); }
+    else { selected = null; legalMoves = []; }
     renderBoard();
   }
 
-  function executeMove(fr, fc, tr, tc) {
+  function executeMove(fr, fc, move) {
     hintSquares = [];
-    const mover = board[fr][fc];
-    const target = board[tr][tc];
+    const mover = board[fr][fc], side = mover[0], opp = side === "w" ? "b" : "w";
+    const target = move.epCapture ? board[move.epCapture.r][move.epCapture.c] : board[move.tr ?? move.r][move.tc ?? move.c];
+    const tr = move.r, tc = move.c;
+
     if (target && shields[`${tr},${tc}`]) {
       delete shields[`${tr},${tc}`];
-      setSalawa("shock", "يا نهار أبيض! الدرع أنقذ القطعة من الموت!");
-    } else {
-      if (target) {
-        if (mode === "online") {
-          user.coins += (VALS[target[1]] || 10);
-          saveUser();
-        }
-        setSalawa("happy", QUOTES.capture[Math.floor(Math.random()*QUOTES.capture.length)]);
-        if (target[1] === "k") {
-          board[tr][tc] = mover; board[fr][fc] = null;
-          renderBoard();
-          const winnerSide = mover[0] === "w" ? "الأبيض" : "الأسود";
-          if (mode === "online") { user.coins += 100; saveUser(); }
-          setSalawa("bribe", `كش مات! ${winnerSide} كسب الجيم وهينقّط السلعوة!`);
-          alert(`انتهى الجيم! الفائز: ${winnerSide}`);
-          return;
-        }
-      } else {
-        const isBad = Math.random() < 0.35;
-        setSalawa(isBad ? "angry" : "happy",
-          isBad ? QUOTES.bad[Math.floor(Math.random()*QUOTES.bad.length)]
-                : QUOTES.good[Math.floor(Math.random()*QUOTES.good.length)]);
-      }
-      board[tr][tc] = mover;
-      board[fr][fc] = null;
-      if (mover[1] === "p" && (tr === 0 || tr === 7)) board[tr][tc] = mover[0] + "q";
+      salawaMood = "shock"; salawaText = "الدرع صد الهجمة والقطعة نجت!";
+      turn = opp; selected = null; legalMoves = []; lastMove = { fr, fc, tr, tc };
+      renderBoard(); applySalawaVisual(salawaMood, salawaText); syncRoom(); return;
     }
-    turn = turn === "w" ? "b" : "w";
-    selected = null; legalMoves = [];
-    renderBoard();
-    if (mode === "online" && sb && roomCode) syncRoom();
-    if (mode === "ai" && turn === "b") setTimeout(aiMove, 450);
+
+    if (move.epCapture) board[move.epCapture.r][move.epCapture.c] = null;
+    board[tr][tc] = move.promo ? side + "q" : mover;
+    board[fr][fc] = null;
+    if (move.castle === "K") { board[fr][5] = side + "r"; board[fr][7] = null; castled[side+"K"] = true; }
+    if (move.castle === "Q") { board[fr][3] = side + "r"; board[fr][0] = null; castled[side+"K"] = true; }
+    if (mover === side + "k") castled[side+"K"] = true;
+    if (mover === side + "r" && fc === 0) castled[side+"R0"] = true;
+    if (mover === side + "r" && fc === 7) castled[side+"R7"] = true;
+    enPassant = move.epTarget || null;
+    lastMove = { fr, fc, tr, tc };
+
+    if (target && mode === "online" && side === myRole) { user.coins += (VALS[target[1]] || 1) * 15; saveUser(); }
+
+    turn = opp; selected = null; legalMoves = [];
+    const nextKing = findKing(board, turn);
+    const inCheck = nextKing && isSquareAttacked(board, nextKing.r, nextKing.c, side);
+    const hasMoves = hasAnyLegalMove(turn);
+
+    if (!hasMoves && inCheck) {
+      gameOver = true;
+      if (mode === "online" && side === myRole) { user.coins += 120; saveUser(); }
+      salawaMood = "bribe"; salawaText = BANK.mate[Math.floor(Math.random() * BANK.mate.length)];
+      alert(`كش مات! الفائز: ${side === "w" ? "الأبيض" : "الأسود"}`);
+    } else if (!hasMoves) {
+      gameOver = true; salawaMood = "shock"; salawaText = "تعادل (Stalemate)! مفيش نقلة قانونية.";
+      alert("تعادل!");
+    } else if (inCheck) {
+      salawaMood = "angry"; salawaText = BANK.check[Math.floor(Math.random() * BANK.check.length)];
+    } else if (target) {
+      salawaMood = "happy"; salawaText = BANK.capture[Math.floor(Math.random() * BANK.capture.length)];
+    } else {
+      const bad = Math.random() < (user.roast === "savage" ? 0.55 : user.roast === "mild" ? 0.2 : 0.35);
+      salawaMood = bad ? "angry" : "happy";
+      const pool = bad ? BANK.bad : BANK.good;
+      salawaText = pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    renderBoard(); applySalawaVisual(salawaMood, salawaText); syncRoom();
+    if (mode === "ai" && !gameOver && turn === "b") setTimeout(aiMove, 420);
   }
 
   function aiMove() {
     const all = [];
-    for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
-      if (board[r][c]?.[0] === "b") {
-        getMoves(r,c).forEach(m => all.push({ fr:r, fc:c, tr:m.r, tc:m.c, score: board[m.r][m.c] ? VALS[board[m.r][m.c][1]] : 0 }));
-      }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (board[r][c]?.[0] === "b") legalMovesFor(r, c).forEach(m => {
+        const cap = board[m.r][m.c] ? VALS[board[m.r][m.c][1]] : 0;
+        all.push({ fr: r, fc: c, move: m, score: cap });
+      });
     }
     if (!all.length) return;
-    all.sort((a,b) => b.score - a.score);
-    const pick = all[0].score > 0 ? all[0] : all[Math.floor(Math.random()*all.length)];
-    executeMove(pick.fr, pick.fc, pick.tr, pick.tc);
+    all.sort((a, b) => b.score - a.score);
+    const pick = all[0].score > 0 ? all[0] : all[Math.floor(Math.random() * all.length)];
+    executeMove(pick.fr, pick.fc, pick.move);
   }
 
-  // Shop
   function buyPiece(type, cost) {
-    if (user.coins < cost) return alert("كوينزك مش كفاية يا فقير!");
-    pendingBuy = { type, cost };
-    document.getElementById("shop-status").textContent = "اضغط على مربع فاضي في صفك الأول أو الثاني لنزول القطعة!";
+    if (user.coins < cost) return alert("كوينزك مش كفاية");
+    pendingBuy = { type, cost }; document.getElementById("shop-status").textContent = "اختار مربع فاضي في صفك الأول/الثاني.";
   }
   function buyShield(cost) {
-    if (user.coins < cost) return alert("كوينزك مش كفاية!");
-    pendingBuy = { type: "shield", cost };
-    document.getElementById("shop-status").textContent = "اضغط على قطعة من بتوعك لحمايتها بالدرع!";
+    if (user.coins < cost) return alert("كوينزك مش كفاية");
+    pendingBuy = { type: "shield", cost }; document.getElementById("shop-status").textContent = "اختار قطعة من قطعك لوضع الدرع.";
   }
 
-  // Bribe system (single conscience)
-  function applyBribes() {
-    const w = parseInt(document.getElementById("bribe-w").value || "0", 10);
-    const b = parseInt(document.getElementById("bribe-b").value || "0", 10);
-    if (w === 0 && b === 0) return;
-    if (w === b) {
-      bribedSide = null;
-      document.getElementById("hint-btn").disabled = true;
-      document.getElementById("bribe-result").textContent = QUOTES.tieBribe;
-      setSalawa("angry", QUOTES.tieBribe);
-    } else if (w > b) {
-      bribedSide = "w";
-      document.getElementById("hint-btn").disabled = false;
-      const msg = QUOTES.bribeWin("w");
-      document.getElementById("bribe-result").textContent = msg;
-      setSalawa("bribe", msg);
+  function updateBribeTotals() {
+    document.getElementById("bribe-totals").textContent = `أبيض: ${whiteBribe} | أسود: ${blackBribe}`;
+    const canHint = (mode === "online" && bribeWinner === myRole) || (mode !== "online" && !!bribeWinner);
+    document.getElementById("hint-btn").disabled = !canHint;
+  }
+
+  async function payBribe() {
+    const amt = parseInt(document.getElementById("bribe-amount").value || "0", 10);
+    if (amt < MIN_BRIBE) return alert(`الحد الأدنى للرشوة ${MIN_BRIBE} كوينز`);
+    if (user.coins < amt) return alert("رصيدك لا يكفي للرشوة");
+    user.coins -= amt; saveUser();
+
+    const side = mode === "online" ? myRole : turn;
+    if (side === "w") whiteBribe += amt; else blackBribe += amt;
+
+    if (whiteBribe === blackBribe) {
+      bribeWinner = null; salawaMood = "angry"; salawaText = BANK.tieBribe;
     } else {
-      bribedSide = "b";
-      document.getElementById("hint-btn").disabled = false;
-      const msg = QUOTES.bribeWin("b");
-      document.getElementById("bribe-result").textContent = msg;
-      setSalawa("bribe", msg);
+      bribeWinner = whiteBribe > blackBribe ? "w" : "b";
+      salawaMood = "bribe"; salawaText = BANK.bribeWin(bribeWinner);
     }
+    document.getElementById("bribe-result").textContent = salawaText;
+    updateBribeTotals(); applySalawaVisual(salawaMood, salawaText);
     if (mode === "online" && sb && roomCode) {
-      sb.from("rooms").update({ white_bribe: w, black_bribe: b, updated_at: new Date().toISOString() }).eq("room_code", roomCode);
+      await sb.from("rooms").update({ white_bribe: whiteBribe, black_bribe: blackBribe, updated_at: new Date().toISOString() }).eq("room_code", roomCode);
+      syncRoom();
     }
   }
 
   function showHint() {
-    if (!bribedSide) return;
-    const all = [];
-    for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
-      if (board[r][c]?.[0] === turn) {
-        getMoves(r,c).forEach(m => all.push({ fr:r, fc:c, tr:m.r, tc:m.c, score: board[m.r][m.c] ? VALS[board[m.r][m.c][1]] : 1 }));
-      }
+    let best = null;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (board[r][c]?.[0] === turn) legalMovesFor(r, c).forEach(m => {
+        const sc = board[m.r][m.c] ? VALS[board[m.r][m.c][1]] + 2 : 1;
+        if (!best || sc > best.sc) best = { fr: r, fc: c, tr: m.r, tc: m.c, sc };
+      });
     }
-    all.sort((a,b) => b.score - a.score);
-    if (all.length) {
-      hintSquares = [{ r: all[0].fr, c: all[0].fc }, { r: all[0].tr, c: all[0].tc }];
-      setSalawa("bribe", "اسمع كلامي.. حرك القطعة المنوّرة دي وادعيلي!");
-      renderBoard();
-    }
+    if (best) { hintSquares = [{ r: best.fr, c: best.fc }, { r: best.tr, c: best.tc }]; renderBoard(); }
   }
 
-  // Online Supabase
   async function createOnlineRoom() {
-    const code = "SAL-" + Math.floor(1000 + Math.random()*9000);
-    document.getElementById("online-status").textContent = "جاري إنشاء الغرفة " + code + "...";
+    const code = "SAL-" + Math.floor(1000 + Math.random() * 9000);
     startGame("online", code, "w");
     if (sb) {
       await sb.from("rooms").upsert({
-        room_code: code, white_player: user.name, board_state: { board, shields }, turn: "white",
-        white_bribe: 0, black_bribe: 0, updated_at: new Date().toISOString()
+        room_code: code, white_player: user.name, turn: "white", white_bribe: 0, black_bribe: 0,
+        board_state: { board, shields, lastMove, castled, enPassant, whiteBribe, blackBribe, bribeWinner, salawaMood, salawaText },
+        updated_at: new Date().toISOString()
       }, { onConflict: "room_code" });
-      subscribeToRoom(code);
+      subscribeRoom(code);
     }
   }
 
   async function joinOnlineRoom() {
     const code = document.getElementById("join-code-input").value.trim().toUpperCase();
-    if (!code) return alert("اكتب كود الغرفة!");
+    if (!code) return alert("اكتب كود الغرفة");
     startGame("online", code, "b");
     if (sb) {
+      const { data } = await sb.from("rooms").select("*").eq("room_code", code).single();
+      if (data?.board_state?.board) applyRemoteState(data);
       await sb.from("rooms").update({ black_player: user.name, updated_at: new Date().toISOString() }).eq("room_code", code);
-      subscribeToRoom(code);
+      subscribeRoom(code);
     }
   }
 
-  function subscribeToRoom(code) {
+  function applyRemoteState(d) {
+    const st = d.board_state || {};
+    if (st.board) board = st.board;
+    shields = st.shields || {}; lastMove = st.lastMove || null;
+    castled = st.castled || castled; enPassant = st.enPassant || null;
+    whiteBribe = d.white_bribe ?? st.whiteBribe ?? 0;
+    blackBribe = d.black_bribe ?? st.blackBribe ?? 0;
+    bribeWinner = st.bribeWinner ?? null;
+    salawaMood = st.salawaMood || "happy"; salawaText = st.salawaText || salawaText;
+    turn = d.turn === "black" ? "b" : "w";
+    updateBribeTotals(); applySalawaVisual(salawaMood, salawaText); renderBoard();
+  }
+
+  function subscribeRoom(code) {
     if (!sb) return;
     if (sub) sb.removeChannel(sub);
-    sub = sb.channel("salawa-" + code)
-      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `room_code=eq.${code}` }, p => {
-        const d = p.new;
-        if (d?.board_state?.board) {
-          board = d.board_state.board;
-          shields = d.board_state.shields || {};
-          turn = d.turn === "white" ? "w" : "b";
-          renderBoard();
-        }
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_code=eq.${code}` }, p => {
-        appendChat(p.new.sender, p.new.body);
-      })
+    sub = sb.channel("salawa-room-" + code)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `room_code=eq.${code}` }, p => p.new && applyRemoteState(p.new))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_code=eq.${code}` }, p => appendChat(p.new.sender, p.new.body))
       .subscribe();
   }
 
   async function syncRoom() {
-    if (!sb || !roomCode) return;
+    if (mode !== "online" || !sb || !roomCode) return;
     await sb.from("rooms").update({
-      board_state: { board, shields },
       turn: turn === "w" ? "white" : "black",
+      white_bribe: whiteBribe, black_bribe: blackBribe,
+      board_state: { board, shields, lastMove, castled, enPassant, whiteBribe, blackBribe, bribeWinner, salawaMood, salawaText },
       updated_at: new Date().toISOString()
     }).eq("room_code", roomCode);
   }
 
   function appendChat(sender, body) {
     const log = document.getElementById("chat-log");
-    const div = document.createElement("div");
-    div.className = "chat-msg";
+    const div = document.createElement("div"); div.className = "chat-msg";
     div.innerHTML = `<strong class="gold">${sender}:</strong> ${body}`;
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
+    log.appendChild(div); log.scrollTop = log.scrollHeight;
   }
 
   async function sendChat() {
-    const input = document.getElementById("chat-input");
-    const body = input.value.trim();
-    if (!body) return;
+    const input = document.getElementById("chat-input"); const body = input.value.trim(); if (!body) return;
     input.value = "";
-    if (mode === "online" && sb && roomCode) {
-      await sb.from("messages").insert({ room_code: roomCode, sender: user.name, body });
-    } else {
-      appendChat(user.name, body);
-    }
+    if (mode === "online" && sb && roomCode) await sb.from("messages").insert({ room_code: roomCode, sender: user.name, body });
+    else appendChat(user.name, body);
   }
 
-  // Boot
-  document.getElementById("login-salawa").innerHTML = salawaSVG("happy");
   if (user) initApp();
 </script>
 </body>
